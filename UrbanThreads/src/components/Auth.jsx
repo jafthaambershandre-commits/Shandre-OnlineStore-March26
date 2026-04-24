@@ -1,39 +1,58 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { auth } from "../firebase";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  onAuthStateChanged,
 } from "firebase/auth";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [user, setUser] = useState(null);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
 
-    return () => unsubscribe();
-  }, []);
+  if (loading) {
+    return <p>Loading...</p>;
+  }
 
   async function handleSignup() {
-    await createUserWithEmailAndPassword(auth, email, password);
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      navigate("/");
+    } catch (err) {
+      console.error(err.message);
+    }
   }
 
   async function handleLogin() {
-    await signInWithEmailAndPassword(auth, email, password);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate("/");
+    } catch (err) {
+      console.error(err.message);
+    }
   }
 
   async function handleLogout() {
     await signOut(auth);
+    navigate("/auth");
   }
 
   return (
-    <div>
+    <div
+      style={{
+        maxWidth: "400px",
+        margin: "40px auto",
+        background: "white",
+        padding: "30px",
+        borderRadius: "10px",
+        boxShadow: "0 4px 10px rgba(0,0,0,0.05)",
+      }}
+    >
       <h2>Account</h2>
 
       {user ? (
@@ -47,6 +66,7 @@ const Auth = () => {
             placeholder="Email"
             onChange={(e) => setEmail(e.target.value)}
           />
+
           <input
             type="password"
             placeholder="Password"
